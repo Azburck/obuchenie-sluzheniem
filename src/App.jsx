@@ -886,7 +886,7 @@ export default function App() {
   };
   const [systemPrompt, setSystemPrompt] = useState(() => {
     try {
-      return localStorage.getItem('dev_system_prompt_v7') || DEFAULT_SYSTEM_PROMPT;
+      return localStorage.getItem('dev_system_prompt_v8') || DEFAULT_SYSTEM_PROMPT;
     } catch (e) {
       return DEFAULT_SYSTEM_PROMPT;
     }
@@ -936,7 +936,7 @@ export default function App() {
   const handleSaveSystemPrompt = (newPrompt) => {
     setSystemPrompt(newPrompt);
     try {
-      localStorage.setItem('dev_system_prompt_v7', newPrompt);
+      localStorage.setItem('dev_system_prompt_v8', newPrompt);
     } catch (e) {}
     showToast('Системный промпт сохранен для всей системы!');
   };
@@ -944,7 +944,7 @@ export default function App() {
   const handleResetSystemPrompt = () => {
     setSystemPrompt(DEFAULT_SYSTEM_PROMPT);
     try {
-      localStorage.removeItem('dev_system_prompt_v7');
+      localStorage.removeItem('dev_system_prompt_v8');
     } catch (e) {}
     showToast('Системный промпт сброшен к стандарту РАНХиГС');
   };
@@ -1383,7 +1383,50 @@ ${extractedText.slice(0, 20000)}` : `Файл организации: ${file.nam
         const rawIgsu = Array.isArray(item.igsu_directions) ? item.igsu_directions : [];
         const validIgsu = rawIgsu.filter(d => IGSU_DIRECTIONS.includes(d));
         const rawSl = Array.isArray(item.sl_tags) ? item.sl_tags : [];
-        const validSl = rawSl.filter(t => SL_DIRECTIONS.includes(t)).slice(0, 3);
+        const slMap = {
+          'ит-решения': 'Ит-решения',
+          'it-решения': 'Ит-решения',
+          'искусство': 'Искусство, дизайн',
+          'дизайн': 'Искусство, дизайн',
+          'искусство и дизайн': 'Искусство, дизайн',
+          'искусство, дизайн': 'Искусство, дизайн'
+        };
+        const dobroToSl = {
+          '#стирай_границы': 'Инклюзия',
+          '#сохраняй_природу': 'Экология',
+          '#развивай_среду': 'Урбанистика',
+          '#создавай_возможности': 'Образование и просвещение',
+          '#будь_здоров': 'Здравоохранение и ЗОЖ',
+          '#защищай': 'Юриспруденция',
+          '#МЫВМЕСТЕ': 'СВО',
+          '#объединяй': 'Культура',
+          '#помни': 'Культура',
+          '#открывай_страну': 'Решения для развития региона',
+          '#делись_опытом': 'Образование и просвещение',
+          '#вклад_в_будущее': 'Образование и просвещение',
+          '#расскажи_о_главном': 'Маркетинг и коммуникации'
+        };
+        const variantFallbackSl = [
+          'Ит-решения',
+          'Культура',
+          'Менеджмент и управление проектами',
+          'Социальные исследования',
+          'Маркетинг и коммуникации'
+        ];
+        let validSl = rawSl
+          .map((t) => {
+            const norm = String(t || '').trim().replace(/^#/, '');
+            const lower = norm.toLowerCase();
+            if (slMap[lower]) return slMap[lower];
+            return SL_DIRECTIONS.find((s) => s.toLowerCase() === lower) || null;
+          })
+          .filter(Boolean);
+        if (validSl.length === 0) {
+          const inferred = finalDirs.map((d) => dobroToSl[d]).filter(Boolean);
+          if (variantFallbackSl[idx]) inferred.unshift(variantFallbackSl[idx]);
+          validSl = inferred;
+        }
+        validSl = [...new Set(validSl)].slice(0, 3);
 
         return {
           id: `gigachat-task-${Date.now()}-${idx}`,

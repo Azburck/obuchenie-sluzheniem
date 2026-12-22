@@ -352,8 +352,9 @@ export async function handler(event, context) {
 Официальные 13 направлений Добро.рф (поле "directions", 1–3 хэштега с #):
 ${DOBRO_DIRECTIONS.join(', ')}
 
-Теги каталога «Обучение служением» (поле "sl_tags", 1–3 точных значения):
-${SL_DIRECTIONS.join(', ')}
+Теги каталога «Обучение служением» (поле "sl_tags", ОБЯЗАТЕЛЬНО 1–3 точных значения БЕЗ #):
+${SL_DIRECTIONS.map((tag) => `- "${tag}"`).join('\n')}
+Поле "sl_tags" обязательно в КАЖДОМ из 5 объектов (не может быть пустым!). "Искусство, дизайн" — одна строка; "Ит-решения" — точное написание. Подбирай под формат варианта (цифровой -> "Ит-решения", событие -> "Культура"/"Образование и просвещение", методичка -> "Менеджмент и управление проектами", исследование -> "Социальные исследования", медиа -> "Маркетинг и коммуникации").
 
 Направления подготовки РАНХиГС (ИГСУ) — СТРОГО ТОЛЬКО ИЗ ЭТОГО СПИСКА (поле "igsu_directions", 1–3 значения под конкретную задачу):
 ${IGSU_DIRECTIONS.join(', ')}
@@ -450,8 +451,50 @@ ${materialsText}
       dirs = dirs.map((d) => (d.startsWith('#') ? d : `#${d}`)).filter((d) => DOBRO_DIRECTIONS.includes(d));
       if (dirs.length === 0) dirs = ['#МЫВМЕСТЕ'];
 
-      let slTags = Array.isArray(t.sl_tags) ? t.sl_tags : [];
-      slTags = slTags.filter((tag) => SL_DIRECTIONS.includes(tag)).slice(0, 3);
+      const slMap = {
+        'ит-решения': 'Ит-решения',
+        'it-решения': 'Ит-решения',
+        'искусство': 'Искусство, дизайн',
+        'дизайн': 'Искусство, дизайн',
+        'искусство и дизайн': 'Искусство, дизайн',
+        'искусство, дизайн': 'Искусство, дизайн'
+      };
+      const dobroToSl = {
+        '#стирай_границы': 'Инклюзия',
+        '#сохраняй_природу': 'Экология',
+        '#развивай_среду': 'Урбанистика',
+        '#создавай_возможности': 'Образование и просвещение',
+        '#будь_здоров': 'Здравоохранение и ЗОЖ',
+        '#защищай': 'Юриспруденция',
+        '#МЫВМЕСТЕ': 'СВО',
+        '#объединяй': 'Культура',
+        '#помни': 'Культура',
+        '#открывай_страну': 'Решения для развития региона',
+        '#делись_опытом': 'Образование и просвещение',
+        '#вклад_в_будущее': 'Образование и просвещение',
+        '#расскажи_о_главном': 'Маркетинг и коммуникации'
+      };
+      const variantFallbackSl = [
+        'Ит-решения',
+        'Культура',
+        'Менеджмент и управление проектами',
+        'Социальные исследования',
+        'Маркетинг и коммуникации'
+      ];
+      let slTags = (Array.isArray(t.sl_tags) ? t.sl_tags : [])
+        .map((tag) => {
+          const norm = String(tag || '').trim().replace(/^#/, '');
+          const lower = norm.toLowerCase();
+          if (slMap[lower]) return slMap[lower];
+          return SL_DIRECTIONS.find((s) => s.toLowerCase() === lower) || null;
+        })
+        .filter(Boolean);
+      if (slTags.length === 0) {
+        const inferred = dirs.map((d) => dobroToSl[d]).filter(Boolean);
+        if (variantFallbackSl[idx]) inferred.unshift(variantFallbackSl[idx]);
+        slTags = inferred;
+      }
+      slTags = [...new Set(slTags)].slice(0, 3);
 
       let igsuDirs = Array.isArray(t.igsu_directions) ? t.igsu_directions : [];
       igsuDirs = igsuDirs.filter((d) => IGSU_DIRECTIONS.includes(d));
