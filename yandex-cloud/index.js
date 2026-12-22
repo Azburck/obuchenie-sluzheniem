@@ -24,6 +24,37 @@ const DOBRO_DIRECTIONS = [
   '#расскажи_о_главном'
 ];
 
+const SL_DIRECTIONS = [
+  'Архитектура',
+  'Искусство, дизайн',
+  'Здравоохранение и ЗОЖ',
+  'Инклюзия',
+  'Ит-решения',
+  'Культура',
+  'Маркетинг и коммуникации',
+  'Менеджмент и управление проектами',
+  'Образование и просвещение',
+  'Решения для развития региона',
+  'Социальные исследования',
+  'Технологические решения',
+  'Урбанистика',
+  'Экология',
+  'Юриспруденция',
+  'Другое',
+  'СВО'
+];
+
+const IGSU_DIRECTIONS = [
+  'Государственное и муниципальное управление',
+  'Зарубежное регионоведение',
+  'Журналистика',
+  'Международные отношения',
+  'Медиакоммуникации',
+  'Менеджмент',
+  'Регионоведение России',
+  'Экономика'
+];
+
 // Получение OAuth-токена GigaChat
 function getGigaChatToken(authKey, scope = 'GIGACHAT_API_PERS') {
   return new Promise((resolve, reject) => {
@@ -81,8 +112,8 @@ function callGigaChatCompletions(accessToken, messages, model = 'GigaChat-2') {
     const payload = JSON.stringify({
       model: model,
       messages: messages,
-      temperature: 0.3,
-      max_tokens: 1400
+      temperature: 0.55,
+      max_tokens: 5500
     });
 
     const options = {
@@ -107,7 +138,10 @@ function callGigaChatCompletions(accessToken, messages, model = 'GigaChat-2') {
         if (res.statusCode >= 200 && res.statusCode < 300) {
           try {
             const parsed = JSON.parse(data);
-            resolve(parsed.choices?.[0]?.message?.content || '');
+            resolve({
+              content: parsed.choices?.[0]?.message?.content || '',
+              usage: parsed.usage || null
+            });
           } catch (e) {
             reject(new Error(`Ошибка парсинга ответа GigaChat: ${e.message}`));
           }
@@ -225,7 +259,8 @@ export async function handler(event, context) {
           const answer = await callGigaChatCompletions(testToken, [
             { role: 'user', content: 'Ответь одним словом: ТЕСТ' }
           ]);
-          results.completions = { ok: true, answer: answer.slice(0, 50), tookMs: Date.now() - tComp };
+          const answerText = typeof answer === 'string' ? answer : answer.content;
+          results.completions = { ok: true, answer: answerText.slice(0, 50), tookMs: Date.now() - tComp };
         } catch (e) {
           results.completions = { ok: false, error: e.message, tookMs: Date.now() - tComp };
         }
@@ -263,6 +298,7 @@ export async function handler(event, context) {
     };
   }
 
+  const startTime = Date.now();
   try {
     let body = {};
     if (event.body) {
@@ -276,7 +312,9 @@ export async function handler(event, context) {
       orgName = 'Социальный партнер',
       contactFio = 'Представитель организации',
       promptText = '',
-      sources = []
+      sources = [],
+      customSystemPrompt = '',
+      model = 'GigaChat'
     } = body;
 
     let materialsText = promptText.trim();
@@ -292,40 +330,62 @@ export async function handler(event, context) {
       materialsText = 'Разработка социально-ориентированного проекта в рамках программы «Обучение служением» Президентской академии.';
     }
 
-    const systemPrompt = `Ты — ведущий эксперт Проектного офиса программы «Обучение служением» РАНХиГС (Президентская академия) и федеральный методолог платформы Добро.рф.
-Твоя задача: на основе описания организации-партнера и материалов сформулировать ровно 3 РАЗНОПЛАНОВЫХ варианта проектных задач для студентов под строгий стандарт Добро.рф.
-Формулируй емко, прикладным языком, структурированно и без воды. Поле task_description: 2-4 предложения (проблема и шаги студентов). Поле expected_product: 1-2 предложения (конкретный осязаемый результат).
+    const defaultSystemPrompt = `Ты — ведущий эксперт Проектного офиса программы «Обучение служением» РАНХиГС (Президентская академия) и федеральный методолог платформы Добро.рф.
+Твоя задача: на основе описания организации-партнера и материалов сформулировать ровно 5 ПРИНЦИПИАЛЬНО РАЗНЫХ вариантов проектных задач для студентов под стандарт Добро.рф.
+КРИТИЧЕСКИ ВАЖНО: задачи должны полностью отличаться друг от друга по формату решения (без дублирования инструментов):
+1. Вариант 1 (Цифровой продукт): сайт, лендинг, чат-бот, база данных, дашборд, карта или калькулятор.
+2. Вариант 2 (Очное событие / Концерт): благотворительный концерт, фестиваль, акция, серия встреч или мастер-классов.
+3. Вариант 3 (Методический пакет): пособие, регламент, сборник сценариев, дорожная карта или паспорт проекта.
+4. Вариант 4 (Исследование и аудит): социологический опрос, глубинные интервью, аудит доступности/процессов, аналитический отчет.
+5. Вариант 5 (Медиакампания): серия видеороликов, подкаст, аудиогид, инфографика, просветительская кампания.
 
-Официальные 13 направлений Добро.рф (выбирай от 1 до 3 подходящих для каждого варианта, обязательно с префиксом #):
-#МЫВМЕСТЕ, #создавай_возможности, #развивай_среду, #будь_здоров, #сохраняй_природу, #стирай_границы, #защищай, #объединяй, #помни, #открывай_страну, #делись_опытом, #вклад_в_будущее, #расскажи_о_главном.
+Официальные 13 направлений Добро.рф (поле "directions", 1–3 хэштега с #):
+${DOBRO_DIRECTIONS.join(', ')}
 
-ОТВЕТ ДОЛЖЕН БЫТЬ СТРОГО В ФОРМАТЕ JSON — МАССИВ ИЗ 3 ОБЪЕКТОВ. Без markdown-тегов, без лишних слов.
-Каждый объект массива обязан содержать ровно следующие ключи:
-- "variantLabel": "Вариант 1" (или "Вариант 2", "Вариант 3")
+Теги каталога «Обучение служением» (поле "sl_tags", 1–3 точных значения):
+${SL_DIRECTIONS.join(', ')}
+
+Направления подготовки РАНХиГС (ИГСУ) — СТРОГО ТОЛЬКО ИЗ ЭТОГО СПИСКА (поле "igsu_directions", 1–3 значения под конкретную задачу):
+${IGSU_DIRECTIONS.join(', ')}
+
+ОТВЕТ ДОЛЖЕН БЫТЬ СТРОГО В ФОРМАТЕ JSON — МАССИВ ИЗ РОВНО 5 ОБЪЕКТОВ. Без markdown-тегов, без лишних слов.
+Ключи каждого объекта:
+- "variantLabel": название формата (например "Вариант 1 (Цифровой продукт)")
 - "task_title": краткое емкое название до 120 символов
-- "directions": массив от 1 до 3 хэштегов из списка выше (например ["#развивай_среду", "#создавай_возможности"])
-- "task_description": описание проблемы и задачи студентов (2-4 предложения)
-- "target_audience": благополучатели (например: дети с ОВЗ, ветераны, пожилые граждане)
-- "expected_product": конкретный прикладной результат (цифровой сервис, аналитический отчет, программа)
+- "directions": массив из 1–3 хэштегов Добро.рф
+- "sl_tags": массив из 1–3 тегов «Обучение служением»
+- "igsu_directions": массив из 1–3 направлений ИГСУ
+- "task_description": описание проблемы и пошагового плана студентов
+- "target_audience": ТОЛЬКО благополучатели (студенты — исполнители, НЕ благополучатели!)
+- "expected_product": конкретный прикладной результат с KPI
 - "region": "Москва" (или указанный регион)
 - "participation_format": "Онлайн" | "Очный" | "Гибридный"
 - "edu_institution_type": "Высшее учебное заведение"
-- "ready_for_on_site": false (или true)
-- "additional_info": требования к студентам и компетенциям`;
+- "ready_for_on_site": true или false
+- "additional_info": ресурсы партнера и компетенции студентов выбранных направлений ИГСУ`;
+
+    const activeSystemPrompt = (customSystemPrompt && customSystemPrompt.trim())
+      ? customSystemPrompt.trim()
+      : defaultSystemPrompt;
 
     const userPrompt = `Организация: ${orgName}
 Куратор/ФИО: ${contactFio}
 Описание задачи и материалы:
-${materialsText}`;
+${materialsText}
+
+Сформулируй ровно 5 ПРИНЦИПИАЛЬНО РАЗНЫХ вариантов проектных задач (1 — цифровой/ИТ-продукт, 2 — очное мероприятие/концерт, 3 — методический пакет, 4 — исследование/аудит, 5 — медиакампания). Обязательно подбери sl_tags и igsu_directions строго из списков.`;
 
     // 1. Получаем OAuth-токен GigaChat
     const token = await getGigaChatToken(gigachatKey, gigachatScope);
 
     // 2. Запрос к модели GigaChat
-    const rawAiResponse = await callGigaChatCompletions(token, [
-      { role: 'system', content: systemPrompt },
+    const aiResult = await callGigaChatCompletions(token, [
+      { role: 'system', content: activeSystemPrompt },
       { role: 'user', content: userPrompt }
-    ]);
+    ], model);
+
+    const rawAiResponse = typeof aiResult === 'string' ? aiResult : (aiResult.content || '');
+    const usage = typeof aiResult === 'object' ? (aiResult.usage || null) : null;
 
     // 3. Парсинг ответа
     let jsonStr = rawAiResponse.trim();
@@ -367,16 +427,33 @@ ${materialsText}`;
       throw new Error('Пустой список задач от модели');
     }
 
+    const fallbackLabels = [
+      'Вариант 1 (Цифровой продукт)',
+      'Вариант 2 (Очное событие / Концерт)',
+      'Вариант 3 (Методический пакет)',
+      'Вариант 4 (Исследование и аудит)',
+      'Вариант 5 (Медиакампания)'
+    ];
+
     const normalizedTasks = parsedTasks.map((t, idx) => {
       let dirs = Array.isArray(t.directions) ? t.directions : ['#МЫВМЕСТЕ'];
       dirs = dirs.map((d) => (d.startsWith('#') ? d : `#${d}`)).filter((d) => DOBRO_DIRECTIONS.includes(d));
       if (dirs.length === 0) dirs = ['#МЫВМЕСТЕ'];
 
+      let slTags = Array.isArray(t.sl_tags) ? t.sl_tags : [];
+      slTags = slTags.filter((tag) => SL_DIRECTIONS.includes(tag)).slice(0, 3);
+
+      let igsuDirs = Array.isArray(t.igsu_directions) ? t.igsu_directions : [];
+      igsuDirs = igsuDirs.filter((d) => IGSU_DIRECTIONS.includes(d));
+      if (igsuDirs.length === 0) igsuDirs = ['Государственное и муниципальное управление'];
+
       return {
         id: `gigachat-yandex-${Date.now()}-${idx}`,
-        variantLabel: t.variantLabel || `Вариант ${idx + 1}`,
+        variantLabel: t.variantLabel || fallbackLabels[idx] || `Вариант ${idx + 1}`,
         task_title: (t.task_title || 'Социальная задача').slice(0, 120),
         directions: dirs.slice(0, 3),
+        sl_tags: slTags,
+        igsu_directions: igsuDirs.slice(0, 4),
         task_description: (t.task_description || '').slice(0, 3000),
         target_audience: (t.target_audience || '').slice(0, 3000),
         expected_product: (t.expected_product || '').slice(0, 3000),
@@ -397,7 +474,12 @@ ${materialsText}`;
       body: JSON.stringify({
         status: 'success',
         provider: 'gigachat-yandex-cloud',
-        tasks: normalizedTasks
+        modelUsed: model,
+        tasks: normalizedTasks,
+        usage,
+        durationMs: Date.now() - startTime,
+        systemPromptUsed: activeSystemPrompt,
+        rawContent: rawAiResponse
       })
     };
   } catch (error) {

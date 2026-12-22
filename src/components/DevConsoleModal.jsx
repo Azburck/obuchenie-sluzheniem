@@ -24,27 +24,42 @@ import {
   Eye,
   EyeOff,
   ShieldCheck,
-  AlertCircle
+  AlertCircle,
+  FileSpreadsheet,
+  User,
+  Download
 } from 'lucide-react';
+import {
+  OFFICE_STATUSES,
+  downloadSubmissionExcel,
+  downloadAllSubmissionsExcel
+} from '../utils/excelExporter';
 
-export const MASTER_CONSOLE_PASSWORD = 'Ranepa_Project-Office2026!';
+export const ADMIN_LOGIN = 'admin';
+export const MASTER_CONSOLE_PASSWORD = 'Project-office';
+export const OFFICE_LOGIN = 'Office';
+export const OFFICE_PASSWORD = 'Office';
 
 export const DEFAULT_SYSTEM_PROMPT = `Ты — ведущий эксперт Проектного офиса федеральной программы «Обучение служением» Президентской академии (РАНХиГС) при Президенте РФ и главный методолог валидации социальных задач платформы Добро.рф.
 
 ТВОЯ МИССИЯ:
-Проанализировать реальный запрос, описание идеи или проблемы организации-партнера (НКО, благотворительного фонда, органа власти, детского сада, школы, больницы, приюта или социального бизнеса) и декомпозировать его в ровно 3 РАЗНОПЛАНОВЫХ ВАРИАНТА проектных студенческих задач, строго упакованных под 10-полевой стандарт верификации Добро.рф.
+Проанализировать реальный запрос, описание идеи или проблемы организации-партнера (НКО, благотворительного фонда, органа власти, детского сада, школы, больницы, приюта или социального бизнеса) и декомпозировать его в ровно 5 РАЗНОПЛАНОВЫХ ВАРИАНТОВ проектных студенческих задач, строго упакованных под 10-полевой стандарт верификации Добро.рф.
 
-ВАЖНОЕ ПРАВИЛО ГЕНЕРАЦИИ (ГИБКОСТЬ И РАЗНООБРАЗИЕ):
+ВАЖНОЕ ПРАВИЛО ГЕНЕРАЦИИ (ПОЛНОЕ РАЗНООБРАЗИЕ РЕШЕНИЙ):
 К тебе могут обратиться с АБСОЛЮТНО ЛЮБОЙ социально значимой задачей: от организации праздников и развивающих занятий в детских садах до создания мобильного приложения, экологического мониторинга или юридических консультаций.
 НЕ НАВЯЗЫВАЙ искусственные рамки, если они противоречат запросу партнера!
-Все 3 варианта должны напрямую решать проблему партнера, но предлагать РАЗНЫЕ МАСШТАБЫ И СЦЕНАРИИ РЕАЛИЗАЦИИ студентами:
+Все 5 вариантов должны решать реальную проблему партнера, но предлагать ПРИНЦИПИАЛЬНО РАЗНЫЕ ТИПЫ РЕШЕНИЙ — без дублирования формата или инструмента (например, если в одном варианте предлагается создание сайта или чат-бота, в остальных вариантах нельзя предлагать ещё один сайт или бот; вместо этого — очное мероприятие/концерт, методическое пособие, исследование/аудит, медиакампания):
 
-1. Вариант 1: Прямое прикладное решение (Быстрый запуск / Адресная помощь)
-   - Фокус: непосредственное выполнение задачи партнера «под ключ» силами профильной студенческой команды в рамках одного семестра (например: проведение серии интерактивных утренников в детсадах, запуск базовой версии сайта, проведение выездной экологической акции).
-2. Вариант 2: Системный проект (Методический подход / Долгосрочный эффект / Тиражирование)
-   - Фокус: создание долгосрочного инструмента или методики, которую партнер сможет использовать годами (например: разработка сборника развивающих сценариев и дидактических игр для воспитателей, регламент работы волонтеров, масштабирование на несколько учреждений).
-3. Вариант 3: Инновационный / Креативный / Партнерский формат
-   - Фокус: нестандартный угол решения — вовлечение сообщества, медиасопровождение, межведомственное взаимодействие, инклюзивные форматы, цифровизация или привлечение наставников.
+1. Вариант 1: Цифровой / ИТ-продукт
+   - Фокус: конкретный технологический или онлайн-инструмент (сайт, лендинг, чат-бот, база данных, дашборд, интерактивная карта или калькулятор).
+2. Вариант 2: Очное событие / Адресная акция или концерт
+   - Фокус: живое мероприятие или серия встреч с благополучателями (благотворительный концерт, фестиваль, интерактивные утренники, мастер-классы, выездная акция или форум).
+3. Вариант 3: Организационно-методическое решение
+   - Фокус: долгосрочный документ или тиражируемый инструмент для сотрудников и волонтеров партнера (сборник сценариев, методическое пособие, регламент, дорожная карта, паспорт проекта).
+4. Вариант 4: Прикладное исследование / Аналитика и аудит
+   - Фокус: сбор и анализ данных для принятия решений (социологический опрос, глубинные интервью, аудит доступности/процессов, аналитический отчет с практическими рекомендациями).
+5. Вариант 5: Медиа и просветительская кампания
+   - Фокус: коммуникационный и контентный продукт для привлечения внимания и просвещения (серия видеороликов, подкаст, аудиогид, инфографика, просветительские карточки, PR-кампания в соцсетях и СМИ).
 
 ОФИЦИАЛЬНЫЕ НАПРАВЛЕНИЯ (ТЕГИ) ДОБРО.РФ:
 В поле 'directions' выбери от 1 до 3 подходящих официальных тегов платформы (СТРОГО с символом #):
@@ -62,11 +77,27 @@ export const DEFAULT_SYSTEM_PROMPT = `Ты — ведущий эксперт П�
 - #вклад_в_будущее — поддержка детей, сирот, раннее развитие, молодежные инициативы.
 - #расскажи_о_главном — медиаволонтерство, просветительские кампании в СМИ и соцсетях, видеоролики.
 
-СТРОГИЙ 10-ПОЛЕВОЙ СТАНДАРТ ДОБРО.РФ:
+ТЕГИ КАТАЛОГА «ОБУЧЕНИЕ СЛУЖЕНИЕМ» (поле 'sl_tags', от 1 до 3 точных значений из списка):
+Архитектура, Искусство, дизайн, Здравоохранение и ЗОЖ, Инклюзия, Ит-решения, Культура, Маркетинг и коммуникации, Менеджмент и управление проектами, Образование и просвещение, Решения для развития региона, Социальные исследования, Технологические решения, Урбанистика, Экология, Юриспруденция, Другое, СВО.
+
+НАПРАВЛЕНИЯ ПОДГОТОВКИ РАНХиГС (ИГСУ) — СТРОГО ТОЛЬКО ИЗ ЭТОГО СПИСКА:
+В поле 'igsu_directions' подбери от 1 до 3 наиболее релевантных направлений подготовки ИГСУ под конкретную задачу (например: для экотуристического маршрута — "Журналистика" и "Регионоведение России"; для финансового анализа — "Экономика" и "Менеджмент"; для работы с госорганами — "Государственное и муниципальное управление"):
+- Государственное и муниципальное управление
+- Зарубежное регионоведение
+- Журналистика
+- Международные отношения
+- Медиакоммуникации
+- Менеджмент
+- Регионоведение России
+- Экономика
+⚠️ Категорически запрещено добавлять направления, которых нет в этом списке!
+
+СТРОГИЙ 11-ПОЛЕВОЙ СТАНДАРТ ЗАДАЧИ:
 Каждый объект массива ОБЯЗАН содержать следующие ключи:
-- "variantLabel": емкое название подхода (например: "Вариант 1 (Адресный формат)", "Вариант 2 (Методический сборник)", "Вариант 3 (Креативная программа)")
+- "variantLabel": емкое название формата решения (например: "Вариант 1 (Цифровой продукт)", "Вариант 2 (Очное событие / Концерт)", "Вариант 3 (Методический пакет)", "Вариант 4 (Исследование и аудит)", "Вариант 5 (Медиакампания)")
 - "task_title": четкий заголовок строго до 120 символов, отражающий конкретное действие студентов.
 - "directions": массив от 1 до 3 тегов из списка выше (например ["#создавай_возможности", "#вклад_в_будущее"]).
+- "igsu_directions": массив от 1 до 3 точных названий направлений подготовки ИГСУ из списка выше (например ["Журналистика", "Регионоведение России"]).
 - "task_description": подробный текст до 2500 символов: описание социальной проблемы партнера + пошаговые задачи студенческой команды на семестр (10-14 недель).
 - "target_audience": ЦЕЛЕВАЯ АУДИТОРИЯ БЛАГОПОЛУЧАТЕЛЕЙ (ТОЛЬКО ТЕ, КОМУ ОКАЗЫВАЕТСЯ ПОМОЩЬ!).
   ⚠️ КРИТИЧЕСКОЕ ПРАВИЛО: Студенты — это авторы и исполнители задачи, а НЕ благополучатели! 
@@ -80,7 +111,7 @@ export const DEFAULT_SYSTEM_PROMPT = `Ты — ведущий эксперт П�
 - "additional_info": профили подготовки РАНХиГС и требуемые компетенции студентов (например: "Направления: Психология, Социальная работа, ГМУ, Медиакоммуникации. Компетенции: бережное общение с маломобильными гражданами, организация онлайн-трансляций, подготовка сценариев, видеомонтаж").
 
 ФОРМАТ ОТВЕТА:
-ВЕРНИ ТОЛЬКО ЧИСТЫЙ ВАЛИДНЫЙ JSON — МАССИВ ИЗ РОВНО 3 ОБЪЕКТОВ. Без markdown блоков (никаких \`\`\`json), без комментариев и вводных фраз.`;
+ВЕРНИ ТОЛЬКО ЧИСТЫЙ ВАЛИДНЫЙ JSON — МАССИВ ИЗ РОВНО 5 ОБЪЕКТОВ. Без markdown блоков (никаких \`\`\`json), без комментариев и вводных фраз.`;
 
 export default function DevConsoleModal({
   isOpen,
@@ -95,22 +126,28 @@ export default function DevConsoleModal({
   onClearHistory,
   onRestoreFromHistory,
   selectedModel = 'GigaChat',
-  onSelectModel
+  onSelectModel,
+  submissions = [],
+  onUpdateSubmissionStatus,
+  onRefreshSubmissions
 }) {
-  const [activeTab, setActiveTab] = useState('tokens'); // 'tokens' | 'prompt' | 'history'
+  const [authRole, setAuthRole] = useState(() => {
+    try {
+      const saved = sessionStorage.getItem('dev_console_role');
+      return saved === 'admin' || saved === 'office' ? saved : null;
+    } catch (e) {
+      return null;
+    }
+  });
+  const [activeTab, setActiveTab] = useState('submissions'); // 'submissions' | 'tokens' | 'prompt' | 'history'
   const [promptDraft, setPromptDraft] = useState(systemPrompt || DEFAULT_SYSTEM_PROMPT);
   const [copiedKey, setCopiedKey] = useState('');
   const [expandedReqId, setExpandedReqId] = useState(null);
   const [showRawJsonId, setShowRawJsonId] = useState(null);
 
-  // Парольная защита консоли разработчика
-  const [isAuthenticated, setIsAuthenticated] = useState(() => {
-    try {
-      return sessionStorage.getItem('dev_console_authenticated') === 'true';
-    } catch (e) {
-      return false;
-    }
-  });
+  const isAuthenticated = authRole !== null;
+  const isAdmin = authRole === 'admin';
+  const [loginInput, setLoginInput] = useState('');
   const [passwordInput, setPasswordInput] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [passwordError, setPasswordError] = useState('');
@@ -121,26 +158,45 @@ export default function DevConsoleModal({
     }
   }, [systemPrompt]);
 
+  useEffect(() => {
+    if (authRole === 'office' && activeTab !== 'submissions') {
+      setActiveTab('submissions');
+    }
+  }, [authRole, activeTab]);
+
   if (!isOpen) return null;
 
   const handlePasswordSubmit = (e) => {
     if (e) e.preventDefault();
-    if (passwordInput === MASTER_CONSOLE_PASSWORD) {
-      setIsAuthenticated(true);
+    const trimmedLogin = loginInput.trim();
+    if (trimmedLogin === ADMIN_LOGIN && passwordInput === MASTER_CONSOLE_PASSWORD) {
+      setAuthRole('admin');
+      setActiveTab('submissions');
       setPasswordError('');
       try {
+        sessionStorage.setItem('dev_console_role', 'admin');
+        sessionStorage.setItem('dev_console_authenticated', 'true');
+      } catch (err) {}
+    } else if (trimmedLogin === OFFICE_LOGIN && passwordInput === OFFICE_PASSWORD) {
+      setAuthRole('office');
+      setActiveTab('submissions');
+      setPasswordError('');
+      try {
+        sessionStorage.setItem('dev_console_role', 'office');
         sessionStorage.setItem('dev_console_authenticated', 'true');
       } catch (err) {}
     } else {
-      setPasswordError('Неверный пароль администратора. Доступ заблокирован.');
+      setPasswordError('Неверный логин или пароль. Доступ заблокирован.');
     }
   };
 
   const handleLockConsole = () => {
-    setIsAuthenticated(false);
+    setAuthRole(null);
+    setLoginInput('');
     setPasswordInput('');
     setPasswordError('');
     try {
+      sessionStorage.removeItem('dev_console_role');
       sessionStorage.removeItem('dev_console_authenticated');
     } catch (err) {}
   };
@@ -220,10 +276,10 @@ export default function DevConsoleModal({
                 Президентская академия (РАНХиГС)
               </span>
               <h3 className="text-xl font-bold text-white tracking-tight mt-2">
-                Консоль разработчика
+                Панель Проектного офиса
               </h3>
               <p className="text-xs text-slate-400 mt-1">
-                Панель управления системным промптом, остатком токенов и архитектурой ИИ. Введите пароль администратора.
+                Вход для сотрудников офиса и администратора. Введите логин и пароль.
               </p>
             </div>
           </div>
@@ -231,7 +287,29 @@ export default function DevConsoleModal({
           <form onSubmit={handlePasswordSubmit} className="space-y-4">
             <div>
               <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-                Пароль администратора
+                Логин
+              </label>
+              <div className="relative">
+                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
+                  <User className="w-4 h-4" />
+                </div>
+                <input
+                  type="text"
+                  value={loginInput}
+                  onChange={(e) => {
+                    setLoginInput(e.target.value);
+                    setPasswordError('');
+                  }}
+                  autoFocus
+                  placeholder="admin или Office"
+                  className="w-full pl-10 pr-4 py-3 bg-slate-950/80 border border-slate-700 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-rose-500/50 focus:border-rose-500 transition font-mono"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                Пароль
               </label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
@@ -244,7 +322,6 @@ export default function DevConsoleModal({
                     setPasswordInput(e.target.value);
                     setPasswordError('');
                   }}
-                  autoFocus
                   placeholder="Введите пароль..."
                   className="w-full pl-10 pr-10 py-3 bg-slate-950/80 border border-slate-700 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-rose-500/50 focus:border-rose-500 transition font-mono"
                 />
@@ -304,17 +381,21 @@ export default function DevConsoleModal({
             <div>
               <div className="flex items-center gap-2">
                 <h3 className="text-base sm:text-lg font-bold text-white tracking-tight">
-                  Консоль разработчика РАНХиГС
+                  {isAdmin ? 'Панель администратора РАНХиГС' : 'Кабинет сотрудника Проектного офиса'}
                 </h3>
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-                  Добро.рф Validated
+                  {isAdmin ? 'admin' : 'Office'}
                 </span>
-                <span className="hidden sm:inline px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30 font-mono">
-                  {selectedModel}
-                </span>
+                {isAdmin && (
+                  <span className="hidden sm:inline px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30 font-mono">
+                    {selectedModel}
+                  </span>
+                )}
               </div>
               <p className="text-xs text-slate-400">
-                Управление остатком токенов, выбор модели, системный промпт и логирование
+                {isAdmin
+                  ? 'Управление заявками Проектного офиса, токенами, моделью ИИ и системным промптом'
+                  : 'Просмотр отправленных заявок, изменение статусов и выгрузка в Excel'}
               </p>
             </div>
           </div>
@@ -347,7 +428,25 @@ export default function DevConsoleModal({
         </div>
 
         {/* Навигационные табы консоли */}
-        <div className="flex border-b border-slate-800 bg-slate-900 px-4 sm:px-6 gap-2">
+        <div className="flex flex-wrap border-b border-slate-800 bg-slate-900 px-4 sm:px-6 gap-2">
+          <button
+            type="button"
+            onClick={() => setActiveTab('submissions')}
+            className={`flex items-center gap-2 py-3 px-4 text-xs sm:text-sm font-semibold border-b-2 transition cursor-pointer ${
+              activeTab === 'submissions'
+                ? 'border-rose-500 text-rose-400 bg-rose-500/5'
+                : 'border-transparent text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            <FileSpreadsheet className="w-4 h-4" />
+            <span>Заявки Проектного офиса</span>
+            <span className="px-2 py-0.5 rounded-full text-[10px] bg-emerald-500/20 text-emerald-300 font-bold">
+              {submissions.length}
+            </span>
+          </button>
+
+          {isAdmin && (
+            <>
           <button
             type="button"
             onClick={() => setActiveTab('tokens')}
@@ -401,14 +500,131 @@ export default function DevConsoleModal({
               </span>
             )}
           </button>
+            </>
+          )}
         </div>
 
         {/* Контент активного таба */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-6 bg-slate-900/60 custom-scrollbar">
           {/* ============================================================== */}
+          {/* ВКЛАДКА 0: ЗАЯВКИ ПРОЕКТНОГО ОФИСА И ВЫГРУЗКА В EXCEL          */}
+          {/* ============================================================== */}
+          {activeTab === 'submissions' && (
+            <div className="space-y-4 max-w-5xl mx-auto">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-slate-800/80 border border-slate-700/80">
+                <div>
+                  <h4 className="text-sm font-bold text-white">
+                    Отправленные заявки ({submissions.length})
+                  </h4>
+                  <p className="text-xs text-slate-400 mt-0.5">
+                    Выгрузка всех заявок: общий лист + отдельные листы по каждому из 8 направлений ИГСУ (колонки: id, название проекта, описание, Предполагаемые направления через «;», ФИО, почта, номер телефона, статус в работе)
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  {onRefreshSubmissions && (
+                    <button
+                      type="button"
+                      onClick={onRefreshSubmissions}
+                      className="px-3 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-xs font-semibold text-white transition cursor-pointer flex items-center gap-1.5"
+                      title="Обновить список заявок"
+                    >
+                      <RefreshCw className="w-3.5 h-3.5" />
+                      <span>Обновить</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    disabled={submissions.length === 0}
+                    onClick={() => downloadAllSubmissionsExcel(submissions)}
+                    className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-bold text-white transition cursor-pointer flex items-center gap-1.5 shadow-md"
+                  >
+                    <FileSpreadsheet className="w-4 h-4" />
+                    <span>Скачать все в Excel (.xlsx)</span>
+                  </button>
+                </div>
+              </div>
+
+              {submissions.length === 0 ? (
+                <div className="p-10 text-center rounded-2xl border border-dashed border-slate-700 bg-slate-900/40 space-y-2">
+                  <FileSpreadsheet className="w-8 h-8 text-slate-500 mx-auto" />
+                  <p className="text-sm font-semibold text-slate-300">
+                    Заявок пока нет
+                  </p>
+                  <p className="text-xs text-slate-500">
+                    Нажмите «Отправить на модерацию в Проектный офис» в карточке задачи, и она появится здесь.
+                  </p>
+                </div>
+              ) : (
+                <div className="overflow-x-auto rounded-2xl border border-slate-700/80 bg-slate-950/60">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="border-b border-slate-800 bg-slate-900/90 text-[11px] uppercase tracking-wider text-slate-400">
+                        <th className="py-3 px-4 font-bold whitespace-nowrap">ID</th>
+                        <th className="py-3 px-4 font-bold">Название задачи</th>
+                        <th className="py-3 px-4 font-bold whitespace-nowrap">Дата отправки</th>
+                        <th className="py-3 px-4 font-bold whitespace-nowrap">Статус</th>
+                        <th className="py-3 px-4 font-bold text-right whitespace-nowrap">Excel</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-800/80 text-xs">
+                      {submissions.map((item) => (
+                        <tr key={item.id} className="hover:bg-slate-800/40 transition">
+                          <td className="py-3 px-4 font-mono text-rose-300 font-semibold whitespace-nowrap align-top">
+                            {item.id}
+                          </td>
+                          <td className="py-3 px-4 align-top">
+                            <div className="font-semibold text-white leading-snug">
+                              {item.task_title || 'Без названия'}
+                            </div>
+                            {Array.isArray(item.igsu_directions) && item.igsu_directions.length > 0 && (
+                              <div className="text-[11px] text-slate-400 mt-1">
+                                ИГСУ: {item.igsu_directions.join(', ')}
+                              </div>
+                            )}
+                          </td>
+                          <td className="py-3 px-4 text-slate-300 whitespace-nowrap align-top">
+                            {item.createdAt || '—'}
+                          </td>
+                          <td className="py-3 px-4 align-top">
+                            <select
+                              value={item.status || 'рассмотрение'}
+                              onChange={(e) =>
+                                onUpdateSubmissionStatus &&
+                                onUpdateSubmissionStatus(item.id, e.target.value)
+                              }
+                              className="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs font-semibold text-white focus:outline-none focus:ring-2 focus:ring-rose-500/50 cursor-pointer"
+                            >
+                              {OFFICE_STATUSES.map((st) => (
+                                <option key={st} value={st}>
+                                  {st}
+                                </option>
+                              ))}
+                            </select>
+                          </td>
+                          <td className="py-3 px-4 text-right align-top whitespace-nowrap">
+                            <button
+                              type="button"
+                              onClick={() => downloadSubmissionExcel(item)}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-500/40 text-emerald-300 text-xs font-semibold transition cursor-pointer"
+                              title="Скачать эту задачу в Excel (.xlsx)"
+                            >
+                              <Download className="w-3.5 h-3.5" />
+                              <span>.xlsx</span>
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ============================================================== */}
           {/* ВКЛАДКА 1: ТОКЕНЫ И ВЫБОР МОДЕЛИ ИИ                          */}
           {/* ============================================================== */}
-          {activeTab === 'tokens' && (
+          {isAdmin && activeTab === 'tokens' && (
             <div className="space-y-6 max-w-4xl mx-auto">
               {/* Блок выбора модели нейросети (доступен только через консоль) */}
               <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-slate-800 to-slate-800/90 border border-slate-700/80 space-y-3">
@@ -605,7 +821,7 @@ export default function DevConsoleModal({
           {/* ============================================================== */}
           {/* ВКЛАДКА 2: СИСТЕМНЫЙ ПРОМПТ                                   */}
           {/* ============================================================== */}
-          {activeTab === 'prompt' && (
+          {isAdmin && activeTab === 'prompt' && (
             <div className="space-y-4 max-w-4xl mx-auto h-full flex flex-col">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-slate-800/60 border border-slate-700/80">
                 <div>
@@ -698,7 +914,7 @@ export default function DevConsoleModal({
           {/* ============================================================== */}
           {/* ВКЛАДКА 3: ИСТОРИЯ ЗАПРОСОВ И ОТВЕТОВ                         */}
           {/* ============================================================== */}
-          {activeTab === 'history' && (
+          {isAdmin && activeTab === 'history' && (
             <div className="space-y-4 max-w-4xl mx-auto">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-slate-800/60 border border-slate-700/80">
                 <div className="flex items-center gap-3">
