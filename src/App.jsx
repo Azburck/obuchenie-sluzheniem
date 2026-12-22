@@ -132,6 +132,76 @@ const SL_DIRECTIONS = [
   'СВО'
 ];
 
+const SL_TAG_ALIASES = {
+  'ит-решения': 'Ит-решения',
+  'it-решения': 'Ит-решения',
+  'искусство': 'Искусство, дизайн',
+  'дизайн': 'Искусство, дизайн',
+  'искусство и дизайн': 'Искусство, дизайн',
+  'искусство, дизайн': 'Искусство, дизайн'
+};
+
+const DOBRO_TO_SL_MAP = {
+  '#стирай_границы': 'Инклюзия',
+  '#сохраняй_природу': 'Экология',
+  '#развивай_среду': 'Урбанистика',
+  '#создавай_возможности': 'Образование и просвещение',
+  '#будь_здоров': 'Здравоохранение и ЗОЖ',
+  '#защищай': 'Юриспруденция',
+  '#МЫВМЕСТЕ': 'СВО',
+  '#объединяй': 'Культура',
+  '#помни': 'Культура',
+  '#открывай_страну': 'Решения для развития региона',
+  '#делись_опытом': 'Образование и просвещение',
+  '#вклад_в_будущее': 'Образование и просвещение',
+  '#расскажи_о_главном': 'Маркетинг и коммуникации'
+};
+
+const VARIANT_FALLBACK_SL = [
+  'Ит-решения',
+  'Культура',
+  'Менеджмент и управление проектами',
+  'Социальные исследования',
+  'Маркетинг и коммуникации'
+];
+
+function normalizeSlTags(rawSl, directions = [], idx = 0, hintText = '') {
+  let valid = (Array.isArray(rawSl) ? rawSl : [])
+    .map((t) => {
+      const norm = String(t || '').trim().replace(/^#/, '');
+      const lower = norm.toLowerCase();
+      if (SL_TAG_ALIASES[lower]) return SL_TAG_ALIASES[lower];
+      return SL_DIRECTIONS.find((s) => s.toLowerCase() === lower) || null;
+    })
+    .filter(Boolean);
+
+  if (valid.length === 0) {
+    const inferred = [];
+    const hint = String(hintText || '').toLowerCase();
+    if (/исследован|опрос|аналитик|социолог|аудит/.test(hint)) inferred.push('Социальные исследования');
+    if (/сайт|лендинг|бот|приложен|платформ|цифров|ит-|навигатор|дашборд|калькулятор/.test(hint)) inferred.push('Ит-решения');
+    if (/медиа|ролик|видео|подкаст|pr|smm|инфографик|кампани|коммуникац/.test(hint)) inferred.push('Маркетинг и коммуникации');
+    if (/концерт|фестивал|культур|музе|спектакл|выставк/.test(hint)) inferred.push('Культура');
+    if (/методич|пособ|регламент|дорожн|паспорт|сборник|сценари/.test(hint)) inferred.push('Менеджмент и управление проектами');
+    if (/эколог|природ|отход|озеленен|животн/.test(hint)) inferred.push('Экология');
+    if (/инклюз|овз|инвалид|доступн/.test(hint)) inferred.push('Инклюзия');
+    if (/здоров|медицин|больниц|стационар|зож|психолог/.test(hint)) inferred.push('Здравоохранение и ЗОЖ');
+    if (/образован|школ|детсад|урок|просвещен|мастер-класс/.test(hint)) inferred.push('Образование и просвещение');
+    if (/прав|юрид|закон|безопасн/.test(hint)) inferred.push('Юриспруденция');
+
+    const fromDobro = (Array.isArray(directions) ? directions : [])
+      .map((d) => DOBRO_TO_SL_MAP[d])
+      .filter(Boolean);
+    inferred.push(...fromDobro);
+    if (inferred.length === 0 && VARIANT_FALLBACK_SL[idx]) {
+      inferred.push(VARIANT_FALLBACK_SL[idx]);
+    }
+    valid = inferred;
+  }
+
+  return [...new Set(valid)].slice(0, 3);
+}
+
 // --- ПУСТОЙ ШАБЛОН АНКЕТЫ ВЕРИФИКАЦИИ ДОБРО.РФ ---
 const EMPTY_DOBRO_TEMPLATE = {
   id: 'empty-template',
@@ -959,7 +1029,14 @@ export default function App() {
 
   const handleRestoreFromHistory = (historicalTasks) => {
     if (Array.isArray(historicalTasks) && historicalTasks.length > 0) {
-      setTasksList(historicalTasks);
+      const normalized = historicalTasks.map((t, idx) => {
+        const dirs = Array.isArray(t.directions) ? t.directions : ['#МЫВМЕСТЕ'];
+        return {
+          ...t,
+          sl_tags: normalizeSlTags(t.sl_tags, dirs, idx, `${t.variantLabel || ''} ${t.task_title || ''}`)
+        };
+      });
+      setTasksList(normalized);
       setActiveVariantIdx(0);
       setHasGeneratedTasks(true);
       showToast('Задачи успешно восстановлены из истории!');
@@ -1382,51 +1459,12 @@ ${extractedText.slice(0, 20000)}` : `Файл организации: ${file.nam
         const finalDirs = validDirs.length > 0 ? validDirs.slice(0, 3) : ['#МЫВМЕСТЕ'];
         const rawIgsu = Array.isArray(item.igsu_directions) ? item.igsu_directions : [];
         const validIgsu = rawIgsu.filter(d => IGSU_DIRECTIONS.includes(d));
-        const rawSl = Array.isArray(item.sl_tags) ? item.sl_tags : [];
-        const slMap = {
-          'ит-решения': 'Ит-решения',
-          'it-решения': 'Ит-решения',
-          'искусство': 'Искусство, дизайн',
-          'дизайн': 'Искусство, дизайн',
-          'искусство и дизайн': 'Искусство, дизайн',
-          'искусство, дизайн': 'Искусство, дизайн'
-        };
-        const dobroToSl = {
-          '#стирай_границы': 'Инклюзия',
-          '#сохраняй_природу': 'Экология',
-          '#развивай_среду': 'Урбанистика',
-          '#создавай_возможности': 'Образование и просвещение',
-          '#будь_здоров': 'Здравоохранение и ЗОЖ',
-          '#защищай': 'Юриспруденция',
-          '#МЫВМЕСТЕ': 'СВО',
-          '#объединяй': 'Культура',
-          '#помни': 'Культура',
-          '#открывай_страну': 'Решения для развития региона',
-          '#делись_опытом': 'Образование и просвещение',
-          '#вклад_в_будущее': 'Образование и просвещение',
-          '#расскажи_о_главном': 'Маркетинг и коммуникации'
-        };
-        const variantFallbackSl = [
-          'Ит-решения',
-          'Культура',
-          'Менеджмент и управление проектами',
-          'Социальные исследования',
-          'Маркетинг и коммуникации'
-        ];
-        let validSl = rawSl
-          .map((t) => {
-            const norm = String(t || '').trim().replace(/^#/, '');
-            const lower = norm.toLowerCase();
-            if (slMap[lower]) return slMap[lower];
-            return SL_DIRECTIONS.find((s) => s.toLowerCase() === lower) || null;
-          })
-          .filter(Boolean);
-        if (validSl.length === 0) {
-          const inferred = finalDirs.map((d) => dobroToSl[d]).filter(Boolean);
-          if (variantFallbackSl[idx]) inferred.unshift(variantFallbackSl[idx]);
-          validSl = inferred;
-        }
-        validSl = [...new Set(validSl)].slice(0, 3);
+        const validSl = normalizeSlTags(
+          item.sl_tags,
+          finalDirs,
+          idx,
+          `${item.variantLabel || ''} ${item.task_title || ''}`
+        );
 
         return {
           id: `gigachat-task-${Date.now()}-${idx}`,
@@ -1621,11 +1659,15 @@ ${extractedText.slice(0, 20000)}` : `Файл организации: ${file.nam
       const partnerTitle = orgName.trim() || 'организации-партнера';
       const sourceSummary = sources.map((s) => s.title).join(', ');
 
-      const customizedTasks = presetFallback.map((t, idx) => ({
-        ...t,
-        id: `fallback-${Date.now()}-${idx}`,
-        additional_info: `${t.additional_info}\n\nМатериалы из источников (${sourceSummary}) предоставляются куратором от ${partnerTitle} (${contactFio}).`
-      }));
+      const customizedTasks = presetFallback.map((t, idx) => {
+        const dirs = Array.isArray(t.directions) ? t.directions : ['#МЫВМЕСТЕ'];
+        return {
+          ...t,
+          id: `fallback-${Date.now()}-${idx}`,
+          sl_tags: normalizeSlTags(t.sl_tags, dirs, idx, `${t.variantLabel || ''} ${t.task_title || ''}`),
+          additional_info: `${t.additional_info}\n\nМатериалы из источников (${sourceSummary}) предоставляются куратором от ${partnerTitle} (${contactFio}).`
+        };
+      });
       setTasksList(customizedTasks);
       showToast('Сформирован базовый проектный шаблон на основе ваших материалов.');
     }
