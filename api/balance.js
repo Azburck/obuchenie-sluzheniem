@@ -99,8 +99,14 @@ export default async function handler(req, res) {
     return res.status(200).end();
   }
 
-  const gigachatKey = process.env.GIGACHAT_AUTH_KEY || 'MDFhMjAyZWEtMjY3NC03MTUyLWI1ODMtMzljZWQwOTFhY2UzOmUzMzVlZTUxLTFmZWUtNGMzYi1iZGY4LTdhZGIyZGJiNWVhNA==';
+  const gigachatKey = (process.env.GIGACHAT_AUTH_KEY || '').trim();
   const gigachatScope = process.env.GIGACHAT_SCOPE || 'GIGACHAT_API_PERS';
+
+  if (!gigachatKey) {
+    return res.status(503).json({
+      error: 'GIGACHAT_AUTH_KEY не задан в переменных окружения сервера.'
+    });
+  }
 
   try {
     const token = await getGigaChatToken(gigachatKey, gigachatScope);

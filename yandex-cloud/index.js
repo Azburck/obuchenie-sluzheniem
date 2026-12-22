@@ -184,7 +184,7 @@ export async function handler(event, context) {
     };
   }
 
-  const gigachatKey = process.env.GIGACHAT_AUTH_KEY || 'MDFhMjAyZWEtMjY3NC03MTUyLWI1ODMtMzljZWQwOTFhY2UzOmUzMzVlZTUxLTFmZWUtNGMzYi1iZGY4LTdhZGIyZGJiNWVhNA==';
+  const gigachatKey = (process.env.GIGACHAT_AUTH_KEY || '').trim();
   const gigachatScope = process.env.GIGACHAT_SCOPE || 'GIGACHAT_API_PERS';
 
   // GET: Health Check и диагностика
@@ -295,6 +295,16 @@ export async function handler(event, context) {
       statusCode: 405,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       body: JSON.stringify({ error: 'Method not allowed' })
+    };
+  }
+
+  if (!gigachatKey) {
+    return {
+      statusCode: 503,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        error: 'GIGACHAT_AUTH_KEY не задан в переменных окружения Yandex Cloud Function.'
+      })
     };
   }
 
@@ -458,7 +468,10 @@ ${materialsText}
         target_audience: (t.target_audience || '').slice(0, 3000),
         expected_product: (t.expected_product || '').slice(0, 3000),
         region: t.region || 'Москва',
-        participation_format: t.participation_format || 'Онлайн',
+        participation_format:
+          t.participation_format === 'Онлайн'
+            ? 'Заочный / Онлайн'
+            : t.participation_format || 'Заочный / Онлайн',
         edu_institution_type: 'Высшее учебное заведение',
         ready_for_on_site: Boolean(t.ready_for_on_site),
         additional_info: (t.additional_info || '').slice(0, 3000)

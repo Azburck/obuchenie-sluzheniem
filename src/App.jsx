@@ -620,12 +620,12 @@ function RanepaCrestSvg({ className = "w-10 h-12 object-contain shrink-0" }) {
 const DEFAULT_SITE_SETTINGS = {
   heroBadge: 'Образовательный подход · Реальный социальный эффект',
   heroTitle: 'Учебный проект становится общественной практикой',
-  heroSubtitle: '{siteSettings.heroSubtitle}',
+  heroSubtitle: 'В рамках федеральной программы «Обучение служением» студенты Президентской академии решают реальные задачи НКО, государственных и социальных партнёров.',
   partnerCardTitle: 'Как передать задачу студенческим командам Академии?',
   partnerCardText: 'Вам не нужно вручную изучать регламенты. Загрузите презентацию вашей организации или надиктуйте идею мероприятия голосом во вкладке «Сформировать задачу» — интеллектуальный помощник автоматически подготовит все поля шаблона для публикации на платформе Добро.рф.',
   submitButtonText: 'Сформировать социальную задачу',
   difyApiUrl: 'http://localhost/v1/workflows/run',
-  difyApiKey: 'app-eBGm45XBFwatdfto8Gki4qPKbxbRTsGSuCfJiPMjrf12TU5N',
+  difyApiKey: '',
   yandexFunctionUrl: 'https://functions.yandexcloud.net/d4eee9ti3ripf8d6plr9'
 };
 
@@ -701,7 +701,13 @@ export default function App() {
   const [siteSettings, setSiteSettings] = useState(() => {
     try {
       const saved = localStorage.getItem('ranepa_site_settings');
-      if (saved) return { ...DEFAULT_SITE_SETTINGS, ...JSON.parse(saved) };
+      if (saved) {
+        const parsed = { ...DEFAULT_SITE_SETTINGS, ...JSON.parse(saved) };
+        if (parsed.heroSubtitle === '{siteSettings.heroSubtitle}') {
+          parsed.heroSubtitle = DEFAULT_SITE_SETTINGS.heroSubtitle;
+        }
+        return parsed;
+      }
     } catch (e) {}
     return DEFAULT_SITE_SETTINGS;
   });
@@ -971,7 +977,10 @@ export default function App() {
   const [selectedModel, setSelectedModel] = useState(() => {
     try {
       const saved = localStorage.getItem('dev_selected_model');
-      return !saved || saved === 'GigaChat' ? 'GigaChat-2' : saved;
+      if (!saved || saved === 'GigaChat') return 'GigaChat-2';
+      if (saved === 'GigaChat-Pro') return 'GigaChat-2-Pro';
+      if (saved === 'GigaChat-Max') return 'GigaChat-2-Max';
+      return saved;
     } catch (e) {
       return 'GigaChat-2';
     }
@@ -1362,7 +1371,7 @@ ${extractedText.slice(0, 20000)}` : `Файл организации: ${file.nam
     const effectiveOrg = orgName.trim() || dobroUser?.org || 'Социальный партнер';
     const effectiveFio = contactFio.trim() || dobroUser?.name || 'Куратор организации';
     const urlSource = sources.find((s) => s.type === 'url');
-    const effectiveUrl = urlSource ? urlSource.url : '';
+    const effectiveUrl = urlSource ? (urlSource.url || urlSource.title || '') : '';
 
     // Функция нормализации под строгий стандарт Добро.рф
     const normalizeTasks = (rawList) => {
@@ -1389,7 +1398,9 @@ ${extractedText.slice(0, 20000)}` : `Файл организации: ${file.nam
           region: RUSSIAN_REGIONS.includes(item.region) ? item.region : 'Москва',
           participation_format: PARTICIPATION_FORMATS.includes(item.participation_format)
             ? item.participation_format
-            : 'Онлайн',
+            : item.participation_format === 'Онлайн'
+              ? 'Заочный / Онлайн'
+              : 'Заочный / Онлайн',
           edu_institution_type: 'Высшее учебное заведение',
           ready_for_on_site: Boolean(item.ready_for_on_site),
           additional_info: (item.additional_info || '').slice(0, 3000)

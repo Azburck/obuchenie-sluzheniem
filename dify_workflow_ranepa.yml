@@ -90,7 +90,7 @@ workflow:
         x: 442.3959922132111
         y: 460.9461520603819
       data:
-        headers: 'Authorization: Basic MDFhMjAyZWEtMjY3NC03MTUyLWI1ODMtMzljZWQwOTFhY2UzOmUzMzVlZTUxLTFmZWUtNGMzYi1iZGY4LTdhZGIyZGJiNWVhNA==
+        headers: 'Authorization: Basic YOUR_GIGACHAT_AUTH_KEY_BASE64
 
           RqUID: 123e4567-e89b-12d3-a456-426614174000
 

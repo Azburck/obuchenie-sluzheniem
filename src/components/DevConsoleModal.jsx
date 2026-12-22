@@ -647,21 +647,21 @@ export default function DevConsoleModal({
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
                   {[
                     {
-                      id: 'GigaChat',
-                      title: 'GigaChat (Базовая)',
-                      desc: 'Быстрая, стабильная генерация. Квота 250 млн токенов.',
+                      id: 'GigaChat-2',
+                      title: 'GigaChat-2 (Базовая)',
+                      desc: 'Быстрая, стабильная генерация для api.giga.chat.',
                       tag: 'Рекомендуется'
                     },
                     {
-                      id: 'GigaChat-Pro',
-                      title: 'GigaChat-Pro',
-                      desc: 'Продвинутая модель для сложных социальных задач. Квота 40 млн токенов.',
+                      id: 'GigaChat-2-Pro',
+                      title: 'GigaChat-2-Pro',
+                      desc: 'Продвинутая модель для сложных социальных задач.',
                       tag: 'Pro'
                     },
                     {
-                      id: 'GigaChat-Max',
-                      title: 'GigaChat-Max',
-                      desc: 'Флагманская модель Сбера для глубокой аналитики. Квота 25 млн токенов.',
+                      id: 'GigaChat-2-Max',
+                      title: 'GigaChat-2-Max',
+                      desc: 'Флагманская модель Сбера для глубокой аналитики.',
                       tag: 'Max'
                     }
                   ].map((m) => {
